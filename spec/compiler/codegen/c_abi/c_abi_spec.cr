@@ -30,6 +30,26 @@ describe "Code gen: C ABI" do
     end
   {% end %}
 
+  {% if LibLLVM::BUILT_TARGETS.includes?(:webassembly) %}
+    it "calls lib fun returning struct on wasm32" do
+      LLVM.init_webassembly
+
+      compile(<<-CRYSTAL, target: "wasm32-wasi")
+        lib LibFoo
+          struct Vec2
+            x : Float32
+            y : Float32
+          end
+
+          fun foo(v : Vec2) : Vec2
+        end
+
+        v = uninitialized LibFoo::Vec2
+        LibFoo.foo(v)
+        CRYSTAL
+    end
+  {% end %}
+
   it "passes struct less than 64 bits (for real)" do
     test_c(<<-C, <<-CRYSTAL, Int32).should eq(3)
       struct s {
